@@ -1401,6 +1401,7 @@ components:
           description: |
             Helpfeel 記法の行から抽出された質問文。
             本文中の `?` と半角スペースで始まる行が対象で、その接頭辞を除いた部分が入る。
+            2026 年 12 月の時点で、ページ一覧の応答にはこのフィールドが含まれない。
           items:
             type: string
       required:
@@ -1417,7 +1418,6 @@ components:
           accessed,
           linesCount,
           charsCount,
-          helpfeels,
         ]
 
     PageListResponse:

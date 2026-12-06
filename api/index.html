@@ -1661,7 +1661,7 @@ ul.nav-tabs {
   }
 };
     defs["PageListItem"] = {
-  "required" : [ "accessed", "charsCount", "created", "descriptions", "helpfeels", "id", "linesCount", "linked", "pin", "title", "updated", "user", "views" ],
+  "required" : [ "accessed", "charsCount", "created", "descriptions", "id", "linesCount", "linked", "pin", "title", "updated", "user", "views" ],
   "properties" : {
     "id" : {
       "type" : "string"
@@ -1727,7 +1727,7 @@ ul.nav-tabs {
     },
     "helpfeels" : {
       "type" : "array",
-      "description" : "Helpfeel 記法の行から抽出された質問文。\n本文中の `?` と半角スペースで始まる行が対象で、その接頭辞を除いた部分が入る。\n",
+      "description" : "Helpfeel 記法の行から抽出された質問文。\n本文中の `?` と半角スペースで始まる行が対象で、その接頭辞を除いた部分が入る。\n2026 年 12 月の時点で、ページ一覧の応答にはこのフィールドが含まれない。\n",
       "items" : {
         "type" : "string"
       },
