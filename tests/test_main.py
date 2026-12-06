@@ -37,6 +37,7 @@ from scrapbox.models import (
     ProjectsResponse,
     SubmittedPage,
 )
+from tests.conftest import skip_if_gyazo_unavailable
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -273,6 +274,7 @@ class TestCLI:
         """Test file command with video file ID."""
         output_file = tmp_path / "downloaded_file.mp4"
         video_file_id = "https://gyazo.com/2b10554d1274b76f058a11b69c6a88dd"
+        skip_if_gyazo_unavailable("https://i.gyazo.com/2b10554d1274b76f058a11b69c6a88dd.mp4")
         exit_code = main(test_args=["file", video_file_id, "--output", str(output_file)])
         assert exit_code == 0
         assert output_file.exists()

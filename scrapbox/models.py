@@ -164,7 +164,8 @@ class PageListItem(ScrapboxModel):
     accessed: int
     lines_count: int = Field(alias="linesCount")
     chars_count: int = Field(alias="charsCount")
-    helpfeels: list[str]
+    helpfeels: list[str] = Field(default_factory=list)
+    """Helpfeel questions. The page list API no longer sends this field."""
 
 
 class PageListResponse(ScrapboxModel):

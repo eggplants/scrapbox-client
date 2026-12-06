@@ -5,6 +5,7 @@ import pytest
 
 from scrapbox.client import PAT_HEADER, SERVICE_ACCOUNT_HEADER, ScrapboxClient
 from scrapbox.exceptions import SearchServerUpdatingError
+from tests.conftest import skip_if_gyazo_unavailable
 
 
 class TestScrapboxClient:
@@ -108,6 +109,7 @@ class TestScrapboxClient:
     def test_get_file_with_gyazo_url(self) -> None:
         """Test getting file with Gyazo URL."""
         gyazo_url = "https://gyazo.com/da78df293f9e83a74b5402411e2f2e01"
+        skip_if_gyazo_unavailable("https://i.gyazo.com/da78df293f9e83a74b5402411e2f2e01.png")
 
         with ScrapboxClient() as client:
             image_data = client.get_file(gyazo_url)
