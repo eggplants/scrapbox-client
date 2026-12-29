@@ -37,19 +37,18 @@ pip install scrapbox-client
 
 ```shellsession
 $ sbc
-usage: sbc [-h] [--version] [--connect-sid CONNECT_SID | --connect-sid-file CONNECT_SID_FILE] [--pat PAT | --pat-file PAT_FILE] [--service-account-key SERVICE_ACCOUNT_KEY | --service-account-key-file SERVICE_ACCOUNT_KEY_FILE] {pages,all-pages,page,text,icon,page-v2,links,search,vector-search,commits,members,projects,project,whoami,file,file-info,edit-preview,edit-submit,login,info} ...
+usage: sbc [-h] [--version] [--connect-sid CONNECT_SID | --connect-sid-file CONNECT_SID_FILE] [--pat PAT | --pat-file PAT_FILE] [--service-account-key SERVICE_ACCOUNT_KEY | --service-account-key-file SERVICE_ACCOUNT_KEY_FILE] {pages,all-pages,page,page-v2,text,icon,links,search,vector-search,commits,members,projects,project,whoami,file,file-info,edit-preview,edit-submit,login,info} ...
 
 Scrapbox API client CLI
 
 positional arguments:
-  {pages,all-pages,page,text,icon,page-v2,links,search,vector-search,commits,members,projects,project,whoami,file,file-info,edit-preview,edit-submit,login,info}
+  {pages,all-pages,page,page-v2,text,icon,links,search,vector-search,commits,members,projects,project,whoami,file,file-info,edit-preview,edit-submit,login,info}
                         Available commands
     pages               Get page list from a project
     all-pages           Get all pages from a project
-    page                Get detailed information about a page
+    page (page-v2)      Get detailed information about a page
     text                Get text content of a page
     icon                Get icon URL for a page
-    page-v2             Get page details from the v2 endpoint
     links               Get the 1-hop or 2-hop neighbourhood of a page
     search              Search the full text of a project
     vector-search       Search pages by vector similarity
@@ -85,7 +84,6 @@ examples:
   sbc pages my-project --sort linked --filter my-name
   sbc all-pages my-project --batch-size 500 --json
   sbc page my-project "Page Title" --json
-  sbc page-v2 my-project "Page Title" --json
   sbc links my-project "Page Title" --hop 2
   sbc links my-project "Page Title" --all --json
   sbc search my-project "word1 word2" --or --sort updated
@@ -228,7 +226,7 @@ A preview is a dry run that writes nothing, expires in a few minutes, and can be
 submitted only once.
 
 The change is given as JSON with an `ops` key, either on stdin or via `--input-file`.
-Look up a `lineId` in `lines[].id` of `sbc page-v2 <project> <title> --json`.
+Look up a `lineId` in `lines[].id` of `sbc page <project> <title> --json`.
 
 | op | Meaning |
 | --- | --- |
@@ -423,9 +421,10 @@ with ScrapboxClient() as client:
     project = client.get_project("help-jp")
     print(project.display_name, project.theme, len(project.users))
 
-    # The v2 page endpoint carries the normalized *_lc fields.
-    page_v2 = client.get_page_v2("help-jp", "ブラケティング")
-    print(page_v2.links_lc, page_v2.icons_lc)
+    # A page carries its links and icons in normalized form too. The related
+    # pages are not part of it; get_links_1hop / get_links_2hop fetch those.
+    page = client.get_page("help-jp", "ブラケティング")
+    print(page.links_lc, page.icons_lc)
 
     # The member list, for resolving an author id to a name. Departed members
     # and service accounts are listed separately.

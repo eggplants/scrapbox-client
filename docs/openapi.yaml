@@ -119,18 +119,17 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /pages/{projectName}/{encodedTitle}:
+  /pages/v2/{projectName}/{encodedTitle}:
     parameters:
       - $ref: "#/components/parameters/ProjectName"
       - $ref: "#/components/parameters/EncodedTitle"
     get:
       tags: [pages]
       operationId: getPage
-      summary: 単一ページ（v1）
+      summary: 単一ページ
       description: |
         本文とメタデータ。
-        v2 との違いは、関連ページ (`relatedPages`) を同梱する代わりに正規化 field
-        (`linksLc` / `iconsLc` / `projectLinksLc`) を持たないことだけである。
+        関連ページは同梱されないので、要るなら `links1hop` / `links2hop` を別に叩く。
 
         **存在しないページの扱いが二通りある。**
 
@@ -140,6 +139,16 @@ paths:
         この仮の ID は編集の anchor には使えない。
 
         被リンクも無い完全な未作成ページは 404 になる。
+
+        **バージョン番号の無い旧パスは使えない。**
+
+        `/pages/{projectName}/{encodedTitle}` は、2026-12-29 の実測で、実在するページを
+        含むどのタイトルにも 404 を返す。
+        body は `{"name":"NotFoundError","message":"Page not found."}` で、未作成ページの
+        404 とは `message` の末尾に句点があり `details` が無い点で見分けられる。
+        2026-12-06 の時点では 200 を返していた。
+        当時のレスポンスは、正規化形の 3 field を持たない代わりに、1-hop と 2-hop の
+        関連ページを `relatedPages` として同梱していた。
       responses:
         "200":
           description: ページ
@@ -147,33 +156,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PageDetail"
-        "401":
-          $ref: "#/components/responses/NotLoggedIn"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /pages/v2/{projectName}/{encodedTitle}:
-    parameters:
-      - $ref: "#/components/parameters/ProjectName"
-      - $ref: "#/components/parameters/EncodedTitle"
-    get:
-      tags: [pages]
-      operationId: getPageV2
-      summary: 単一ページ（v2）
-      description: |
-        v1 と同じページ情報を、正規化 field 付きで返す。
-        `relatedPages` は返らないので、関連ページが要るなら
-        `links1hop` / `links2hop` を別に叩く。
-
-        編集 API のパスが `/pages/v2/...` 配下にあるため、編集の起点となる
-        `id` と `lines[].id` を取るならこちらを使うほうが一貫する。
-      responses:
-        "200":
-          description: ページ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PageDetailV2"
         "401":
           $ref: "#/components/responses/NotLoggedIn"
         "404":
@@ -205,7 +187,7 @@ paths:
         "404":
           description: |
             ページが存在しない。
-            body は JSON だが、`message` の末尾の句点が v1 / v2 の同名エラーと違う。
+            body は JSON だが、`message` の末尾の句点が v2 の同名エラーと違う。
           content:
             application/json:
               schema:
@@ -1440,10 +1422,10 @@ components:
             $ref: "#/components/schemas/PageListItem"
       required: [projectName, skip, limit, count, pages]
 
-    PageBase:
+    PageDetail:
       type: object
       description: |
-        v1 と v2 のページ詳細で共通の field。
+        ページ詳細。関連ページは持たない。
 
         `commitId` / `linesCount` / `charsCount` は、実体の無いページ
         (`persistent: false`) では key ごと落ちる。
@@ -1476,16 +1458,22 @@ components:
           description: 本文中のリンク記法 `[title]` のタイトル
           items:
             type: string
+        linksLc:
+          $ref: "#/components/schemas/NormalizedTitles"
         icons:
           type: array
           description: "`[name.icon]` 記法のタイトル"
           items:
             type: string
+        iconsLc:
+          $ref: "#/components/schemas/NormalizedTitles"
         projectLinks:
           type: array
           description: 別プロジェクトへのリンク
           items:
             type: string
+        projectLinksLc:
+          $ref: "#/components/schemas/NormalizedTitles"
         files:
           type: array
           description: 本文から参照されているファイル ID
@@ -1571,28 +1559,6 @@ components:
           infoboxDisableLinks,
           infoboxResult,
         ]
-
-    PageDetail:
-      description: v1 のページ詳細。関連ページを同梱する。
-      allOf:
-        - $ref: "#/components/schemas/PageBase"
-        - type: object
-          properties:
-            relatedPages:
-              $ref: "#/components/schemas/RelatedPages"
-
-    PageDetailV2:
-      description: v2 のページ詳細。正規化 field を持ち、関連ページは持たない。
-      allOf:
-        - $ref: "#/components/schemas/PageBase"
-        - type: object
-          properties:
-            linksLc:
-              $ref: "#/components/schemas/NormalizedTitles"
-            iconsLc:
-              $ref: "#/components/schemas/NormalizedTitles"
-            projectLinksLc:
-              $ref: "#/components/schemas/NormalizedTitles"
 
     NormalizedTitles:
       type: array
@@ -1758,55 +1724,6 @@ components:
         pagination:
           $ref: "#/components/schemas/Pagination"
       required: [links2hop]
-
-    RelatedPages:
-      type: object
-      description: v1 のページ詳細に同梱される関連ページ。
-      properties:
-        links1hop:
-          type: array
-          items:
-            $ref: "#/components/schemas/LinkPage"
-        links2hop:
-          type: array
-          items:
-            $ref: "#/components/schemas/LinkPage"
-        projectLinks1hop:
-          type: array
-          items: true
-        charsCount:
-          description: |
-            **数値ではなく hop ごとの dict で返る。**
-            `RelatedPages.chars_count` の型が `dict[str, int] | int | None` なのはこのため。
-          oneOf:
-            - type: object
-              properties:
-                links1hop:
-                  type: integer
-                links2hop:
-                  type: integer
-              additionalProperties:
-                type: integer
-            - type: integer
-            - type: "null"
-          examples:
-            - links1hop: 12294
-              links2hop: 7618
-        hasBackLinksOrIcons:
-          type: boolean
-        hiddenHeadwordsLc:
-          type: array
-          items:
-            type: string
-        fatHeadwordsLc:
-          type: array
-          items:
-            type: string
-        search:
-          description: 実測では空文字列。
-          type: [string, "null"]
-        searchBackend:
-          type: [string, "null"]
 
     SearchResultPage:
       type: object
@@ -2150,7 +2067,7 @@ components:
         実際には **v2 ページ取得と key 単位で同じ全体**が返る（実測でキー集合を比較して
         差分なし。更新でも新規作成でも同じ）。
         ここでモデル化しているのは書き込み先を特定する 2 つだけで、残りは
-        `PageDetailV2` と重複するため省いてある。
+        `PageDetail` と重複するため省いてある。
       properties:
         id:
           type: string
