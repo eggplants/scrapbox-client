@@ -8,6 +8,7 @@ from scrapbox.models import (
     GyazoOEmbedResponsePhoto,
     GyazoOEmbedResponseVideo,
     PageDetail,
+    PageDetailV2,
 )
 
 
@@ -53,6 +54,10 @@ class TestPageDetail:
         assert page.commit_id is None
         assert page.lines_count is None
         assert page.chars_count is None
+
+    def test_former_name_is_the_same_model(self) -> None:
+        """Test that code written against `PageDetailV2` keeps working."""
+        assert PageDetailV2 is PageDetail
 
 
 class TestGyazoOEmbedResponsePhoto:

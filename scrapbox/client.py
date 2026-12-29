@@ -21,7 +21,6 @@ from .models import (
     Links2hopResponse,
     Me,
     PageDetail,
-    PageDetailV2,
     PageListResponse,
     ProjectDetail,
     ProjectsResponse,
@@ -344,6 +343,10 @@ class ScrapboxClient:
     def get_page(self, project_name: str, page_title: str) -> PageDetail:
         """Get detailed information about a specific page.
 
+        This reads `/api/pages/v2/...`. The unversioned endpoint it used to read now
+        answers 404 for every page; with it went the related pages it embedded, which
+        `get_links_1hop` and `get_links_2hop` fetch instead.
+
         Args:
             project_name: The name of the project.
             page_title: The title of the page.
@@ -352,24 +355,22 @@ class ScrapboxClient:
             PageDetail: The detailed information about the page.
         """
         encoded_title = quote(page_title, safe="")
-        return PageDetail.model_validate(self._get_json(f"/pages/{project_name}/{encoded_title}"))
+        return PageDetail.model_validate(self._get_json(f"/pages/v2/{project_name}/{encoded_title}"))
 
-    def get_page_v2(self, project_name: str, page_title: str) -> PageDetailV2:
-        """Get detailed information about a page from the v2 endpoint.
+    def get_page_v2(self, project_name: str, page_title: str) -> PageDetail:
+        """Get detailed information about a specific page.
 
-        Compared with `get_page`, this carries the normalized `links_lc` /`icons_lc` /
-        `project_links_lc` fields but no embedded related pages; use `get_links_1hop`
-        and `get_links_2hop` for those.
+        An alias of `get_page`, kept for callers written when the two read different
+        endpoints.
 
         Args:
             project_name: The name of the project.
             page_title: The title of the page.
 
         Returns:
-            PageDetailV2: The detailed information about the page.
+            PageDetail: The detailed information about the page.
         """
-        encoded_title = quote(page_title, safe="")
-        return PageDetailV2.model_validate(self._get_json(f"/pages/v2/{project_name}/{encoded_title}"))
+        return self.get_page(project_name, page_title)
 
     def get_links_1hop(  # noqa: PLR0913 - one parameter per query parameter the endpoint takes
         self,

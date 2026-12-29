@@ -65,6 +65,9 @@ class TestScrapboxClient:
             assert hasattr(page, "views")
             assert len(page.lines) > 0
 
+            # The normalized variants sit next to the forms written in the page.
+            assert page.links_lc == [link.replace(" ", "_").lower() for link in page.links]
+
             # Check line structure
             line = page.lines[0]
             assert hasattr(line, "text")
@@ -269,14 +272,13 @@ class TestReadEndpoints:
         assert page.chars_count is None
 
     def test_get_page_v2(self) -> None:
-        """Test getting page details from the v2 endpoint."""
+        """Test the former name of `get_page`, which still answers."""
         with ScrapboxClient() as client:
             page = client.get_page_v2(self.PROJECT_NAME, self.PAGE_TITLE)
 
             assert page.title == self.PAGE_TITLE
             assert page.persistent
             assert len(page.lines) > 0
-            # The normalized variants are what v2 adds over v1.
             assert page.links_lc == [link.replace(" ", "_").lower() for link in page.links]
 
     def test_get_links_1hop(self) -> None:

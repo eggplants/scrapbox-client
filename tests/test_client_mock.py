@@ -219,6 +219,53 @@ class TestAuthenticatedReads:
             client.search_titles_by_vector("my-project", "query")
 
 
+class TestPageEndpoint:
+    """Test which endpoint the page detail methods read.
+
+    The unversioned `/api/pages/:project/:title` answers 404 for every page, so
+    reading it by mistake would look like the page not existing.
+    """
+
+    PAYLOAD: ClassVar[dict[str, Any]] = {
+        "id": "57c7d750d25ef00f001006a1",
+        "title": "A B/C",
+        "image": None,
+        "descriptions": [],
+        "user": {"id": "566f8b954fb08e1100af5c5b"},
+        "pin": 0,
+        "views": 1,
+        "linked": 1,
+        "commitId": "6a78192b3a6ddc39bdf42b47",
+        "created": 1472713402,
+        "updated": 1762152108,
+        "accessed": 1798536000,
+        "pageRank": 1.5,
+        "linesCount": 1,
+        "charsCount": 5,
+        "helpfeels": [],
+        "persistent": True,
+        "lines": [],
+        "links": ["Some Page"],
+        "linksLc": ["some_page"],
+        "icons": ["Cosense"],
+        "iconsLc": ["cosense"],
+        "projectLinks": ["/help-jp/API"],
+        "projectLinksLc": ["/help-jp/api"],
+    }
+
+    @pytest.mark.parametrize("method", ["get_page", "get_page_v2"])
+    def test_reads_the_v2_endpoint(self, method: str) -> None:
+        """Test that both names read the v2 endpoint, with the title fully encoded."""
+        requests: list[httpx2.Request] = []
+        with build_client(json_handler(self.PAYLOAD, requests), pat=None) as client:
+            page = getattr(client, method)("help-jp", "A B/C")
+
+        assert requests[0].url.raw_path == b"/api/pages/v2/help-jp/A%20B%2FC"
+        assert page.links_lc == ["some_page"]
+        assert page.icons_lc == ["cosense"]
+        assert page.project_links_lc == ["/help-jp/api"]
+
+
 class TestErrorMessages:
     """Test that the explanation in an error body survives into the exception.
 

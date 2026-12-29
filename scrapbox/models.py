@@ -259,31 +259,15 @@ class Links2hopResponse(ScrapboxModel):
     pagination: Pagination | None = None
 
 
-class RelatedPages(ScrapboxModel):
-    """Related pages embedded in the v1 page response.
-
-    The v2 page endpoint drops this field; use the `links1hop` / `links2hop`
-    endpoints there instead.
-    """
-
-    links1hop: list[LinkPage] = Field(default_factory=list, alias="links1hop")
-    links2hop: list[LinkPage] = Field(default_factory=list, alias="links2hop")
-    project_links1hop: list[Any] = Field(default_factory=list)
-    chars_count: dict[str, int] | int | None = None
-    """Character count per hop, e.g. `{"links1hop": 12294, "links2hop": 7618}`."""
-    has_back_links_or_icons: bool | None = None
-    hidden_headwords_lc: list[str] = Field(default_factory=list)
-    fat_headwords_lc: list[str] = Field(default_factory=list)
-    search: Any = None
-    search_backend: str | None = None
-
-
-class PageBase(ScrapboxModel):
-    """Fields shared by the v1 and v2 page detail responses.
+class PageDetail(ScrapboxModel):
+    """Detailed information about a page.
 
     A page that is only linked to and has no substance still answers 200, with
     `persistent` false. Such a response leaves out `commit_id`, `lines_count` and
     `chars_count` entirely rather than sending them as null.
+
+    The related pages are not part of this response; `get_links_1hop` and
+    `get_links_2hop` fetch them.
     """
 
     id: str
@@ -313,30 +297,21 @@ class PageBase(ScrapboxModel):
     persistent: bool
     lines: list[Line]
     links: list[str] = Field(default_factory=list)
+    links_lc: list[str] = Field(default_factory=list)
+    """`links` in normalized form: spaces replaced with `_`, then lowercased."""
     icons: list[str] = Field(default_factory=list)
+    icons_lc: list[str] = Field(default_factory=list)
     project_links: list[str] = Field(default_factory=list)
+    project_links_lc: list[str] = Field(default_factory=list)
     files: list[str] = Field(default_factory=list)
     infobox_definition: list[str] = Field(default_factory=list)
     infobox_disable_links: list[str] = Field(default_factory=list)
     infobox_result: list[InfoboxResult] = Field(default_factory=list)
 
 
-class PageDetail(PageBase):
-    """Detailed information about a page, from the v1 endpoint."""
-
-    related_pages: RelatedPages | None = None
-
-
-class PageDetailV2(PageBase):
-    """Detailed information about a page, from the v2 endpoint.
-
-    Compared with `PageDetail` this carries the normalized `*_lc` variants but no
-    embedded related pages.
-    """
-
-    links_lc: list[str] = Field(default_factory=list)
-    icons_lc: list[str] = Field(default_factory=list)
-    project_links_lc: list[str] = Field(default_factory=list)
+PageDetailV2 = PageDetail
+"""Former name of `PageDetail`, from when the v1 and v2 page endpoints answered
+differently. The v1 endpoint is gone, so the two are the same model."""
 
 
 class SearchResultPage(ScrapboxModel):

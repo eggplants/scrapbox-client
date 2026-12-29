@@ -155,6 +155,7 @@ class TestCLI:
         assert '"lines"' in captured.out
         assert '"linesCount"' in captured.out
         assert '"charsCount"' in captured.out
+        assert '"linksLc"' in captured.out
         # Should not have the formatted text output
         assert "Title:" not in captured.out
         assert not captured.err
@@ -907,7 +908,7 @@ class TestReadCommands:
     PAGE_TITLE = "ブラケティング"
 
     def test_page_v2_command(self, capfd: pytest.CaptureFixture[str]) -> None:
-        """Test page-v2 command."""
+        """Test page-v2, the former name `page` still answers to."""
         exit_code = main(test_args=["page-v2", self.PROJECT_NAME, self.PAGE_TITLE])
         assert exit_code == 0
         captured = capfd.readouterr()
@@ -915,7 +916,7 @@ class TestReadCommands:
         assert not captured.err
 
     def test_page_v2_command_json(self, capfd: pytest.CaptureFixture[str]) -> None:
-        """Test page-v2 command with JSON output."""
+        """Test page-v2 with JSON output."""
         exit_code = main(test_args=["page-v2", self.PROJECT_NAME, self.PAGE_TITLE, "--json"])
         assert exit_code == 0
         captured = capfd.readouterr()

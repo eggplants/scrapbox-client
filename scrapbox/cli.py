@@ -21,7 +21,7 @@ from .models import (
     InsertChange,
     Links1hopResponse,
     Links2hopResponse,
-    PageBase,
+    PageDetail,
     PageListResponse,
 )
 
@@ -193,8 +193,8 @@ def _add_page_commands(subparsers: argparse._SubParsersAction) -> None:
     all_pages_parser.add_argument("--json", "-j", action="store_true", help="Output in JSON format")
     all_pages_parser.set_defaults(handler=cmd_all_pages)
 
-    # page command
-    page_parser = subparsers.add_parser("page", help="Get detailed information about a page")
+    # page command. `page-v2` dates from when it read a different endpoint than `page`.
+    page_parser = subparsers.add_parser("page", aliases=["page-v2"], help="Get detailed information about a page")
     page_parser.add_argument("project", help="Project name")
     page_parser.add_argument("title", help="Page title")
     page_parser.add_argument("--json", "-j", action="store_true", help="Output in JSON format")
@@ -211,13 +211,6 @@ def _add_page_commands(subparsers: argparse._SubParsersAction) -> None:
     icon_parser.add_argument("project", help="Project name")
     icon_parser.add_argument("title", help="Page title")
     icon_parser.set_defaults(handler=cmd_icon)
-
-    # page-v2 command
-    page_v2_parser = subparsers.add_parser("page-v2", help="Get page details from the v2 endpoint")
-    page_v2_parser.add_argument("project", help="Project name")
-    page_v2_parser.add_argument("title", help="Page title")
-    page_v2_parser.add_argument("--json", "-j", action="store_true", help="Output in JSON format")
-    page_v2_parser.set_defaults(handler=cmd_page_v2)
 
     # links command
     links_parser = subparsers.add_parser("links", help="Get the 1-hop or 2-hop neighbourhood of a page")
@@ -386,7 +379,6 @@ def create_parser() -> argparse.ArgumentParser:
               sbc pages my-project --sort linked --filter my-name
               sbc all-pages my-project --batch-size 500 --json
               sbc page my-project "Page Title" --json
-              sbc page-v2 my-project "Page Title" --json
               sbc links my-project "Page Title" --hop 2
               sbc links my-project "Page Title" --all --json
               sbc search my-project "word1 word2" --or --sort updated
@@ -517,11 +509,11 @@ def create_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def print_page_detail(page: PageBase, *, json_output: bool) -> None:
+def print_page_detail(page: PageDetail, *, json_output: bool) -> None:
     """Print a page detail response, as JSON or as readable text.
 
     Args:
-        page: The page to print. Both the v1 and v2 responses are accepted.
+        page: The page to print.
         json_output: Whether to print JSON instead of text.
     """
     if json_output:
@@ -708,22 +700,6 @@ def cmd_file(client: ScrapboxClient, args: ScrapboxCliArgs) -> int:
     assert args.file_id is not None
     Path(args.output).write_bytes(client.get_file(args.file_id, thumbnail=args.thumbnail))
     print(f"Downloaded to {args.output}", file=sys.stderr)
-    return 0
-
-
-def cmd_page_v2(client: ScrapboxClient, args: ScrapboxCliArgs) -> int:
-    """Execute page-v2 command.
-
-    Args:
-        client: ScrapboxClient instance.
-        args: Parsed command-line arguments.
-
-    Returns:
-        Exit code.
-    """
-    assert args.project is not None
-    assert args.title is not None
-    print_page_detail(client.get_page_v2(args.project, args.title), json_output=args.json)
     return 0
 
 
