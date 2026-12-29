@@ -1444,7 +1444,23 @@ ul.nav-tabs {
   },
   "description" : "`oembed-proxy` のエラー。\n`/api/` の他のエンドポイントと違い `name` field を持たない。\n"
 };
-    defs["PageBase"] = {
+    defs["PageChange"] = {
+  "description" : "commit に含まれる 1 つの change。\n判別用の key を一つだけ持つ。\n\n本文の編集に加えて、`linesCount` / `charsCount` / `links` / `icons` /\n`descriptions` / `helpfeels` / `infobox*` といった派生メタデータの change も\n同じ配列に混ざって返る。\nそれらには専用のモデルを持たせず、union 末尾の任意 object に落ちる。\n未知の形が来てもバリデーションで落ちないようにするための構成である。\n",
+  "anyOf" : [ {
+    "$ref" : "#/components/schemas/InsertChange"
+  }, {
+    "$ref" : "#/components/schemas/UpdateChange"
+  }, {
+    "$ref" : "#/components/schemas/DeleteChange"
+  }, {
+    "$ref" : "#/components/schemas/TitleChange"
+  }, {
+    "type" : "object",
+    "additionalProperties" : true,
+    "description" : "派生メタデータの change"
+  } ]
+};
+    defs["PageDetail"] = {
   "required" : [ "accessed", "created", "descriptions", "files", "helpfeels", "icons", "id", "infoboxDefinition", "infoboxDisableLinks", "infoboxResult", "lines", "linked", "links", "pageRank", "persistent", "pin", "projectLinks", "title", "updated", "user", "views" ],
   "properties" : {
     "id" : {
@@ -1489,6 +1505,9 @@ ul.nav-tabs {
       },
       "default" : null
     },
+    "linksLc" : {
+      "$ref" : "#/components/schemas/NormalizedTitles"
+    },
     "icons" : {
       "type" : "array",
       "description" : "`[name.icon]` 記法のタイトル",
@@ -1497,6 +1516,9 @@ ul.nav-tabs {
       },
       "default" : null
     },
+    "iconsLc" : {
+      "$ref" : "#/components/schemas/NormalizedTitles"
+    },
     "projectLinks" : {
       "type" : "array",
       "description" : "別プロジェクトへのリンク",
@@ -1504,6 +1526,9 @@ ul.nav-tabs {
         "type" : "string"
       },
       "default" : null
+    },
+    "projectLinksLc" : {
+      "$ref" : "#/components/schemas/NormalizedTitles"
     },
     "files" : {
       "type" : "array",
@@ -1601,53 +1626,7 @@ ul.nav-tabs {
       "default" : null
     }
   },
-  "description" : "v1 と v2 のページ詳細で共通の field。\n\n`commitId` / `linesCount` / `charsCount` は、実体の無いページ\n(`persistent: false`) では key ごと落ちる。\n"
-};
-    defs["PageChange"] = {
-  "description" : "commit に含まれる 1 つの change。\n判別用の key を一つだけ持つ。\n\n本文の編集に加えて、`linesCount` / `charsCount` / `links` / `icons` /\n`descriptions` / `helpfeels` / `infobox*` といった派生メタデータの change も\n同じ配列に混ざって返る。\nそれらには専用のモデルを持たせず、union 末尾の任意 object に落ちる。\n未知の形が来てもバリデーションで落ちないようにするための構成である。\n",
-  "anyOf" : [ {
-    "$ref" : "#/components/schemas/InsertChange"
-  }, {
-    "$ref" : "#/components/schemas/UpdateChange"
-  }, {
-    "$ref" : "#/components/schemas/DeleteChange"
-  }, {
-    "$ref" : "#/components/schemas/TitleChange"
-  }, {
-    "type" : "object",
-    "additionalProperties" : true,
-    "description" : "派生メタデータの change"
-  } ]
-};
-    defs["PageDetail"] = {
-  "description" : "v1 のページ詳細。関連ページを同梱する。",
-  "allOf" : [ {
-    "$ref" : "#/components/schemas/PageBase"
-  }, {
-    "properties" : {
-      "relatedPages" : {
-        "$ref" : "#/components/schemas/RelatedPages"
-      }
-    }
-  } ]
-};
-    defs["PageDetailV2"] = {
-  "description" : "v2 のページ詳細。正規化 field を持ち、関連ページは持たない。",
-  "allOf" : [ {
-    "$ref" : "#/components/schemas/PageBase"
-  }, {
-    "properties" : {
-      "linksLc" : {
-        "$ref" : "#/components/schemas/NormalizedTitles"
-      },
-      "iconsLc" : {
-        "$ref" : "#/components/schemas/NormalizedTitles"
-      },
-      "projectLinksLc" : {
-        "$ref" : "#/components/schemas/NormalizedTitles"
-      }
-    }
-  } ]
+  "description" : "ページ詳細。関連ページは持たない。\n\n`commitId` / `linesCount` / `charsCount` は、実体の無いページ\n(`persistent: false`) では key ごと落ちる。\n"
 };
     defs["PageFilter"] = {
   "required" : [ "type", "value" ],
@@ -1980,79 +1959,6 @@ ul.nav-tabs {
     }
   }
 };
-    defs["RelatedPages"] = {
-  "properties" : {
-    "links1hop" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/components/schemas/LinkPage"
-      },
-      "default" : null
-    },
-    "links2hop" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/components/schemas/LinkPage"
-      },
-      "default" : null
-    },
-    "projectLinks1hop" : {
-      "type" : "array",
-      "items" : { },
-      "default" : null
-    },
-    "charsCount" : {
-      "$ref" : "#/components/schemas/RelatedPages_charsCount"
-    },
-    "hasBackLinksOrIcons" : {
-      "type" : "boolean"
-    },
-    "hiddenHeadwordsLc" : {
-      "type" : "array",
-      "items" : {
-        "type" : "string"
-      },
-      "default" : null
-    },
-    "fatHeadwordsLc" : {
-      "type" : "array",
-      "items" : {
-        "type" : "string"
-      },
-      "default" : null
-    },
-    "search" : {
-      "type" : "string",
-      "description" : "実測では空文字列。",
-      "nullable" : true
-    },
-    "searchBackend" : {
-      "type" : "string",
-      "nullable" : true
-    }
-  },
-  "description" : "v1 のページ詳細に同梱される関連ページ。"
-};
-    defs["RelatedPages_charsCount"] = {
-  "description" : "**数値ではなく hop ごとの dict で返る。**\n`RelatedPages.chars_count` の型が `dict[str, int] | int | None` なのはこのため。\n",
-  "nullable" : true,
-  "oneOf" : [ {
-    "$ref" : "#/components/schemas/RelatedPages_charsCount_oneOf"
-  }, {
-    "type" : "integer"
-  } ]
-};
-    defs["RelatedPages_charsCount_oneOf"] = {
-  "properties" : {
-    "links1hop" : {
-      "type" : "integer"
-    },
-    "links2hop" : {
-      "type" : "integer"
-    }
-  },
-  "additionalProperties" : { }
-};
     defs["SearchHighlight"] = {
   "properties" : {
     "words" : {
@@ -2204,7 +2110,7 @@ ul.nav-tabs {
       "description" : "要求したタイトルと違うことがある。\n同名ページが既にあるとサーバーが suffix (`_2`) を付け、1 行目のテキストも\nそれに合わせて書き換える。\nこの付与は submit ではなく **preview の時点で既に起きている**。\n"
     }
   },
-  "description" : "submit のレスポンスの `page`。\n\n実際には **v2 ページ取得と key 単位で同じ全体**が返る（実測でキー集合を比較して\n差分なし。更新でも新規作成でも同じ）。\nここでモデル化しているのは書き込み先を特定する 2 つだけで、残りは\n`PageDetailV2` と重複するため省いてある。\n"
+  "description" : "submit のレスポンスの `page`。\n\n実際には **v2 ページ取得と key 単位で同じ全体**が返る（実測でキー集合を比較して\n差分なし。更新でも新規作成でも同じ）。\nここでモデル化しているのは書き込み先を特定する 2 つだけで、残りは\n`PageDetail` と重複するため省いてある。\n"
 };
     defs["TitleChange"] = {
   "required" : [ "title" ],
@@ -2378,9 +2284,6 @@ ul.nav-tabs {
                     </li>
                     <li data-group="Pages" data-name="getPageText" class="">
                       <a href="#api-Pages-getPageText">getPageText</a>
-                    </li>
-                    <li data-group="Pages" data-name="getPageV2" class="">
-                      <a href="#api-Pages-getPageV2">getPageV2</a>
                     </li>
                     <li data-group="Pages" data-name="getPages" class="">
                       <a href="#api-Pages-getPages">getPages</a>
@@ -6972,14 +6875,13 @@ commitId。これより後の commit だけを返すカーソル。省略時は�
                       <article id="api-Pages-getPage-0" data-group="User" data-name="getPage" data-version="0">
                         <div class="pull-left">
                           <h1>getPage</h1>
-                          <p>単一ページ（v1）</p>
+                          <p>単一ページ</p>
                         </div>
                         <div class="pull-right"></div>
                         <div class="clearfix"></div>
                         <p></p>
                         <p class="marked">本文とメタデータ。
-v2 との違いは、関連ページ (&#x60;relatedPages&#x60;) を同梱する代わりに正規化 field
-(&#x60;linksLc&#x60; / &#x60;iconsLc&#x60; / &#x60;projectLinksLc&#x60;) を持たないことだけである。
+関連ページは同梱されないので、要るなら &#x60;links1hop&#x60; / &#x60;links2hop&#x60; を別に叩く。
 
 **存在しないページの扱いが二通りある。**
 
@@ -6989,10 +6891,20 @@ key ごと落ち、&#x60;id&#x60; と &#x60;lines[].id&#x60; にはリクエス�
 この仮の ID は編集の anchor には使えない。
 
 被リンクも無い完全な未作成ページは 404 になる。
+
+**バージョン番号の無い旧パスは使えない。**
+
+&#x60;/pages/{projectName}/{encodedTitle}&#x60; は、2026-12-29 の実測で、実在するページを
+含むどのタイトルにも 404 を返す。
+body は &#x60;{&quot;name&quot;:&quot;NotFoundError&quot;,&quot;message&quot;:&quot;Page not found.&quot;}&#x60; で、未作成ページの
+404 とは &#x60;message&#x60; の末尾に句点があり &#x60;details&#x60; が無い点で見分けられる。
+2026-12-06 の時点では 200 を返していた。
+当時のレスポンスは、正規化形の 3 field を持たない代わりに、1-hop と 2-hop の
+関連ページを &#x60;relatedPages&#x60; として同梱していた。
 </p>
                         <p></p>
                         <br />
-                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/pages/{projectName}/{encodedTitle}</span></code></pre>
+                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/pages/v2/{projectName}/{encodedTitle}</span></code></pre>
                         <p>
                           <h3>Usage and SDK Samples</h3>
                         </p>
@@ -7019,7 +6931,7 @@ key ごと落ち、&#x60;id&#x60; と &#x60;lines[].id&#x60; にはリクエス�
 -H "x-personal-access-token: [[apiKey]]" \
  \
  -H "Accept: application/json" \
- "https://scrapbox.io/api/pages/{projectName}/{encodedTitle}"
+ "https://scrapbox.io/api/pages/v2/{projectName}/{encodedTitle}"
 </code></pre>
                           </div>
                           <div class="tab-pane" id="examples-Pages-getPage-0-java">
@@ -7167,7 +7079,7 @@ String *encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3
 `%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
  (default to null)
 
-// 単一ページ（v1）
+// 単一ページ
 [apiInstance getPageWith:projectName
     encodedTitle:encodedTitle
               completionHandler: ^(PageDetail output, NSError* error) {
@@ -7270,7 +7182,7 @@ namespace Example
  (default to null)
 
             try {
-                // 単一ページ（v1）
+                // 単一ページ
                 PageDetail result = apiInstance.getPage(projectName, encodedTitle);
                 Debug.WriteLine(result);
             } catch (Exception e) {
@@ -7401,7 +7313,7 @@ encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0 #
  (default to null)
 
 try:
-    # 単一ページ（v1）
+    # 単一ページ
     api_response = api_instance.get_page(projectName, encodedTitle)
     pprint(api_response)
 except ApiException as e:
@@ -9128,7 +9040,7 @@ pub fn main() {
                             <p id="examples-Pages-getPageText-description-404" class="marked"></p>
                             <script>
                               var responsePages404_description = `ページが存在しない。
-body は JSON だが、`message` の末尾の句点が v1 / v2 の同名エラーと違う。
+body は JSON だが、`message` の末尾の句点が v2 の同名エラーと違う。
 `;
                               var responsePages404_description_break = responsePages404_description.indexOf('\n');
                               if (responsePages404_description_break == -1) {
@@ -9157,7 +9069,7 @@ body は JSON だが、`message` の末尾の句点が v1 / v2 の同名エラ�
                                   <script>
                                     $(document).ready(function() {
                                       var schemaWrapper = {
-  "description" : "ページが存在しない。\nbody は JSON だが、`message` の末尾の句点が v1 / v2 の同名エラーと違う。\n",
+  "description" : "ページが存在しない。\nbody は JSON だが、`message` の末尾の句点が v2 の同名エラーと違う。\n",
   "content" : {
     "application/json" : {
       "schema" : {
@@ -9204,776 +9116,6 @@ body は JSON だが、`message` の末尾の句点が v1 / v2 の同名エラ�
                                   </script>
                                 </div>
                                 <input id='responses-Pages-getPageText-404-schema-data' type='hidden' value=''></input>
-                              </div>
-                            </div>
-                        </article>
-                      </div>
-                      <hr>
-                    <div id="api-Pages-getPageV2">
-                      <article id="api-Pages-getPageV2-0" data-group="User" data-name="getPageV2" data-version="0">
-                        <div class="pull-left">
-                          <h1>getPageV2</h1>
-                          <p>単一ページ（v2）</p>
-                        </div>
-                        <div class="pull-right"></div>
-                        <div class="clearfix"></div>
-                        <p></p>
-                        <p class="marked">v1 と同じページ情報を、正規化 field 付きで返す。
-&#x60;relatedPages&#x60; は返らないので、関連ページが要るなら
-&#x60;links1hop&#x60; / &#x60;links2hop&#x60; を別に叩く。
-
-編集 API のパスが &#x60;/pages/v2/...&#x60; 配下にあるため、編集の起点となる
-&#x60;id&#x60; と &#x60;lines[].id&#x60; を取るならこちらを使うほうが一貫する。
-</p>
-                        <p></p>
-                        <br />
-                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/pages/v2/{projectName}/{encodedTitle}</span></code></pre>
-                        <p>
-                          <h3>Usage and SDK Samples</h3>
-                        </p>
-                        <ul class="nav nav-tabs nav-tabs-examples">
-                          <li class="active"><a href="#examples-Pages-getPageV2-0-curl">Curl</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-java">Java</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-dart">Dart</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-android">Android</a></li>
-                          <!--<li class=""><a href="#examples-Pages-getPageV2-0-groovy">Groovy</a></li>-->
-                          <li class=""><a href="#examples-Pages-getPageV2-0-objc">Obj-C</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-javascript">JavaScript</a></li>
-                          <!--<li class=""><a href="#examples-Pages-getPageV2-0-angular">Angular</a></li>-->
-                          <li class=""><a href="#examples-Pages-getPageV2-0-csharp">C#</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-php">PHP</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-perl">Perl</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-python">Python</a></li>
-                          <li class=""><a href="#examples-Pages-getPageV2-0-rust">Rust</a></li>
-                        </ul>
-
-                        <div class="tab-content">
-                          <div class="tab-pane active" id="examples-Pages-getPageV2-0-curl">
-                            <pre class="prettyprint"><code class="language-bsh">curl -X GET \
--H "x-service-account-access-key: [[apiKey]]" \
--H "x-personal-access-token: [[apiKey]]" \
- \
- -H "Accept: application/json" \
- "https://scrapbox.io/api/pages/v2/{projectName}/{encodedTitle}"
-</code></pre>
-                          </div>
-                          <div class="tab-pane" id="examples-Pages-getPageV2-0-java">
-                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.*;
-import org.openapitools.client.auth.*;
-import org.openapitools.client.model.*;
-import org.openapitools.client.api.PagesApi;
-
-import java.io.File;
-import java.util.*;
-
-public class PagesApiExample {
-    public static void main(String[] args) {
-        ApiClient defaultClient = Configuration.getDefaultApiClient();
-
-        // Configure API key authorization: ServiceAccount
-        ApiKeyAuth ServiceAccount = (ApiKeyAuth) defaultClient.getAuthentication("ServiceAccount");
-        ServiceAccount.setApiKey("YOUR API KEY");
-        // Uncomment the following line to set a prefix for the API key, e.g. "Token" (defaults to null)
-        //ServiceAccount.setApiKeyPrefix("Token");
-
-        // Configure API key authorization: PersonalAccessToken
-        ApiKeyAuth PersonalAccessToken = (ApiKeyAuth) defaultClient.getAuthentication("PersonalAccessToken");
-        PersonalAccessToken.setApiKey("YOUR API KEY");
-        // Uncomment the following line to set a prefix for the API key, e.g. "Token" (defaults to null)
-        //PersonalAccessToken.setApiKeyPrefix("Token");
-
-        // Configure API key authorization: SessionCookie
-        ApiKeyAuth SessionCookie = (ApiKeyAuth) defaultClient.getAuthentication("SessionCookie");
-        SessionCookie.setApiKey("YOUR API KEY");
-        // Uncomment the following line to set a prefix for the API key, e.g. "Token" (defaults to null)
-        //SessionCookie.setApiKeyPrefix("Token");
-
-        // Create an instance of the API class
-        PagesApi apiInstance = new PagesApi();
-        String projectName = help-jp; // String | プロジェクト名（URL に使われる `name`）
-        String encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0; // String | ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
-
-
-        try {
-            PageDetailV2 result = apiInstance.getPageV2(projectName, encodedTitle);
-            System.out.println(result);
-        } catch (ApiException e) {
-            System.err.println("Exception when calling PagesApi#getPageV2");
-            e.printStackTrace();
-        }
-    }
-}
-</code></pre>
-                          </div>
-
-                          <div class="tab-pane" id="examples-Pages-getPageV2-0-dart">
-                            <pre class="prettyprint"><code class="language-dart">import 'package:openapi/api.dart';
-
-final api_instance = DefaultApi();
-
-final String projectName = new String(); // String | プロジェクト名（URL に使われる `name`）
-final String encodedTitle = new String(); // String | ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
-
-
-try {
-    final result = await api_instance.getPageV2(projectName, encodedTitle);
-    print(result);
-} catch (e) {
-    print('Exception when calling DefaultApi->getPageV2: $e\n');
-}
-
-</code></pre>
-                          </div>
-
-                          <div class="tab-pane" id="examples-Pages-getPageV2-0-android">
-                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.api.PagesApi;
-
-public class PagesApiExample {
-    public static void main(String[] args) {
-        PagesApi apiInstance = new PagesApi();
-        String projectName = help-jp; // String | プロジェクト名（URL に使われる `name`）
-        String encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0; // String | ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
-
-
-        try {
-            PageDetailV2 result = apiInstance.getPageV2(projectName, encodedTitle);
-            System.out.println(result);
-        } catch (ApiException e) {
-            System.err.println("Exception when calling PagesApi#getPageV2");
-            e.printStackTrace();
-        }
-    }
-}</code></pre>
-                          </div>
-  <!--
-  <div class="tab-pane" id="examples-Pages-getPageV2-0-groovy">
-  <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
-  </div> -->
-                            <div class="tab-pane" id="examples-Pages-getPageV2-0-objc">
-                              <pre class="prettyprint"><code class="language-cpp">Configuration *apiConfig = [Configuration sharedConfig];
-
-// Configure API key authorization: (authentication scheme: ServiceAccount)
-[apiConfig setApiKey:@"YOUR_API_KEY" forApiKeyIdentifier:@"x-service-account-access-key"];
-// Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//[apiConfig setApiKeyPrefix:@"Bearer" forApiKeyIdentifier:@"x-service-account-access-key"];
-
-// Configure API key authorization: (authentication scheme: PersonalAccessToken)
-[apiConfig setApiKey:@"YOUR_API_KEY" forApiKeyIdentifier:@"x-personal-access-token"];
-// Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//[apiConfig setApiKeyPrefix:@"Bearer" forApiKeyIdentifier:@"x-personal-access-token"];
-
-// Configure API key authorization: (authentication scheme: SessionCookie)
-[apiConfig setApiKey:@"YOUR_API_KEY" forApiKeyIdentifier:@"connect.sid"];
-// Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//[apiConfig setApiKeyPrefix:@"Bearer" forApiKeyIdentifier:@"connect.sid"];
-
-
-// Create an instance of the API class
-PagesApi *apiInstance = [[PagesApi alloc] init];
-String *projectName = help-jp; // プロジェクト名（URL に使われる `name`） (default to null)
-String *encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0; // ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
- (default to null)
-
-// 単一ページ（v2）
-[apiInstance getPageV2With:projectName
-    encodedTitle:encodedTitle
-              completionHandler: ^(PageDetailV2 output, NSError* error) {
-    if (output) {
-        NSLog(@"%@", output);
-    }
-    if (error) {
-        NSLog(@"Error: %@", error);
-    }
-}];
-</code></pre>
-                            </div>
-
-                            <div class="tab-pane" id="examples-Pages-getPageV2-0-javascript">
-                              <pre class="prettyprint"><code class="language-js">var CosenseScrapboxHttpApi = require('cosense__scrapbox_http_api');
-var defaultClient = CosenseScrapboxHttpApi.ApiClient.instance;
-
-// Configure API key authorization: ServiceAccount
-var ServiceAccount = defaultClient.authentications['ServiceAccount'];
-ServiceAccount.apiKey = "YOUR API KEY";
-// Uncomment the following line to set a prefix for the API key, e.g. "Token" (defaults to null)
-//ServiceAccount.apiKeyPrefix['x-service-account-access-key'] = "Token";
-
-// Configure API key authorization: PersonalAccessToken
-var PersonalAccessToken = defaultClient.authentications['PersonalAccessToken'];
-PersonalAccessToken.apiKey = "YOUR API KEY";
-// Uncomment the following line to set a prefix for the API key, e.g. "Token" (defaults to null)
-//PersonalAccessToken.apiKeyPrefix['x-personal-access-token'] = "Token";
-
-// Configure API key authorization: SessionCookie
-var SessionCookie = defaultClient.authentications['SessionCookie'];
-SessionCookie.apiKey = "YOUR API KEY";
-// Uncomment the following line to set a prefix for the API key, e.g. "Token" (defaults to null)
-//SessionCookie.apiKeyPrefix['connect.sid'] = "Token";
-
-// Create an instance of the API class
-var api = new CosenseScrapboxHttpApi.PagesApi()
-var projectName = help-jp; // {String} プロジェクト名（URL に使われる `name`）
-var encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0; // {String} ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
-
-
-var callback = function(error, data, response) {
-  if (error) {
-    console.error(error);
-  } else {
-    console.log('API called successfully. Returned data: ' + data);
-  }
-};
-api.getPageV2(projectName, encodedTitle, callback);
-</code></pre>
-                            </div>
-
-                            <!--<div class="tab-pane" id="examples-Pages-getPageV2-0-angular">
-              <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
-            </div>-->
-                            <div class="tab-pane" id="examples-Pages-getPageV2-0-csharp">
-                              <pre class="prettyprint"><code class="language-cs">using System;
-using System.Diagnostics;
-using Org.OpenAPITools.Api;
-using Org.OpenAPITools.Client;
-using Org.OpenAPITools.Model;
-
-namespace Example
-{
-    public class getPageV2Example
-    {
-        public void main()
-        {
-            // Configure API key authorization: ServiceAccount
-            Configuration.Default.ApiKey.Add("x-service-account-access-key", "YOUR_API_KEY");
-            // Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-            // Configuration.Default.ApiKeyPrefix.Add("x-service-account-access-key", "Bearer");
-            // Configure API key authorization: PersonalAccessToken
-            Configuration.Default.ApiKey.Add("x-personal-access-token", "YOUR_API_KEY");
-            // Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-            // Configuration.Default.ApiKeyPrefix.Add("x-personal-access-token", "Bearer");
-            // Configure API key authorization: SessionCookie
-            Configuration.Default.ApiKey.Add("connect.sid", "YOUR_API_KEY");
-            // Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-            // Configuration.Default.ApiKeyPrefix.Add("connect.sid", "Bearer");
-
-            // Create an instance of the API class
-            var apiInstance = new PagesApi();
-            var projectName = help-jp;  // String | プロジェクト名（URL に使われる `name`） (default to null)
-            var encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0;  // String | ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
- (default to null)
-
-            try {
-                // 単一ページ（v2）
-                PageDetailV2 result = apiInstance.getPageV2(projectName, encodedTitle);
-                Debug.WriteLine(result);
-            } catch (Exception e) {
-                Debug.Print("Exception when calling PagesApi.getPageV2: " + e.Message );
-            }
-        }
-    }
-}
-</code></pre>
-                            </div>
-
-                            <div class="tab-pane" id="examples-Pages-getPageV2-0-php">
-                              <pre class="prettyprint"><code class="language-php"><&#63;php
-require_once(__DIR__ . '/vendor/autoload.php');
-
-// Configure API key authorization: ServiceAccount
-OpenAPITools\Client\Configuration::getDefaultConfiguration()->setApiKey('x-service-account-access-key', 'YOUR_API_KEY');
-// Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-// OpenAPITools\Client\Configuration::getDefaultConfiguration()->setApiKeyPrefix('x-service-account-access-key', 'Bearer');
-
-// Configure API key authorization: PersonalAccessToken
-OpenAPITools\Client\Configuration::getDefaultConfiguration()->setApiKey('x-personal-access-token', 'YOUR_API_KEY');
-// Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-// OpenAPITools\Client\Configuration::getDefaultConfiguration()->setApiKeyPrefix('x-personal-access-token', 'Bearer');
-
-// Configure API key authorization: SessionCookie
-OpenAPITools\Client\Configuration::getDefaultConfiguration()->setApiKey('connect.sid', 'YOUR_API_KEY');
-// Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-// OpenAPITools\Client\Configuration::getDefaultConfiguration()->setApiKeyPrefix('connect.sid', 'Bearer');
-
-// Create an instance of the API class
-$api_instance = new OpenAPITools\Client\Api\PagesApi();
-$projectName = help-jp; // String | プロジェクト名（URL に使われる `name`）
-$encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0; // String | ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
-
-
-try {
-    $result = $api_instance->getPageV2($projectName, $encodedTitle);
-    print_r($result);
-} catch (Exception $e) {
-    echo 'Exception when calling PagesApi->getPageV2: ', $e->getMessage(), PHP_EOL;
-}
-?></code></pre>
-                            </div>
-
-                            <div class="tab-pane" id="examples-Pages-getPageV2-0-perl">
-                              <pre class="prettyprint"><code class="language-perl">use Data::Dumper;
-use WWW::OPenAPIClient::Configuration;
-use WWW::OPenAPIClient::PagesApi;
-
-# Configure API key authorization: ServiceAccount
-$WWW::OPenAPIClient::Configuration::api_key->{'x-service-account-access-key'} = 'YOUR_API_KEY';
-# uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-#$WWW::OPenAPIClient::Configuration::api_key_prefix->{'x-service-account-access-key'} = "Bearer";
-
-# Configure API key authorization: PersonalAccessToken
-$WWW::OPenAPIClient::Configuration::api_key->{'x-personal-access-token'} = 'YOUR_API_KEY';
-# uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-#$WWW::OPenAPIClient::Configuration::api_key_prefix->{'x-personal-access-token'} = "Bearer";
-
-# Configure API key authorization: SessionCookie
-$WWW::OPenAPIClient::Configuration::api_key->{'connect.sid'} = 'YOUR_API_KEY';
-# uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-#$WWW::OPenAPIClient::Configuration::api_key_prefix->{'connect.sid'} = "Bearer";
-
-# Create an instance of the API class
-my $api_instance = WWW::OPenAPIClient::PagesApi->new();
-my $projectName = help-jp; # String | プロジェクト名（URL に使われる `name`）
-my $encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0; # String | ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
-
-
-eval {
-    my $result = $api_instance->getPageV2(projectName => $projectName, encodedTitle => $encodedTitle);
-    print Dumper($result);
-};
-if ($@) {
-    warn "Exception when calling PagesApi->getPageV2: $@\n";
-}</code></pre>
-                            </div>
-
-                            <div class="tab-pane" id="examples-Pages-getPageV2-0-python">
-                              <pre class="prettyprint"><code class="language-python">from __future__ import print_statement
-import time
-import openapi_client
-from openapi_client.rest import ApiException
-from pprint import pprint
-
-# Configure API key authorization: ServiceAccount
-openapi_client.configuration.api_key['x-service-account-access-key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# openapi_client.configuration.api_key_prefix['x-service-account-access-key'] = 'Bearer'
-
-# Configure API key authorization: PersonalAccessToken
-openapi_client.configuration.api_key['x-personal-access-token'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# openapi_client.configuration.api_key_prefix['x-personal-access-token'] = 'Bearer'
-
-# Configure API key authorization: SessionCookie
-openapi_client.configuration.api_key['connect.sid'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# openapi_client.configuration.api_key_prefix['connect.sid'] = 'Bearer'
-
-# Create an instance of the API class
-api_instance = openapi_client.PagesApi()
-projectName = help-jp # String | プロジェクト名（URL に使われる `name`） (default to null)
-encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0 # String | ページタイトル。
-サーバーの route が `/:project/:title` で `:title` に `/` を含められないため、
-クライアントは `urllib.parse.quote(title, safe="")` で `/` も空白も非 ASCII も
-すべて percent-encode する。
-空白は `%20` でも `_` でも同じページに解決される。
-
-人間可読 URL を組み立てる `scrapbox.client.page_url()` はこれとは別のエンコードで、
-`%` `/` `?` `#` だけを percent-encode して空白を `_` に置換する。
- (default to null)
-
-try:
-    # 単一ページ（v2）
-    api_response = api_instance.get_page_v2(projectName, encodedTitle)
-    pprint(api_response)
-except ApiException as e:
-    print("Exception when calling PagesApi->getPageV2: %s\n" % e)</code></pre>
-                            </div>
-
-                            <div class="tab-pane" id="examples-Pages-getPageV2-0-rust">
-                              <pre class="prettyprint"><code class="language-rust">extern crate PagesApi;
-
-pub fn main() {
-    let projectName = help-jp; // String
-    let encodedTitle = %E3%83%96%E3%83%A9%E3%82%B1%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0; // String
-
-    let mut context = PagesApi::Context::default();
-    let result = client.getPageV2(projectName, encodedTitle, &context).wait();
-
-    println!("{:?}", result);
-}
-</code></pre>
-                            </div>
-                          </div>
-
-                          <h2>Scopes</h2>
-                          <table>
-                            
-                          </table>
-
-                          <h2>Parameters</h2>
-
-                            <div class="methodsubtabletitle">Path parameters</div>
-                            <table id="methodsubtable">
-                                <tr>
-                                  <th width="150px">Name</th>
-                                  <th>Description</th>
-                                </tr>
-                                  <tr><td style="width:150px;">projectName*</td>
-<td>
-
-
-    <div id="d2e199_getPageV2_projectName">
-        <div class="json-schema-view">
-            <div class="primitive">
-                <span class="type">
-                    String
-                </span>
-
-                    <div class="inner description marked">
-プロジェクト名（URL に使われる &#x60;name&#x60;）
-                    </div>
-            </div>
-                <div class="inner required">
-                    Required
-                </div>
-        </div>
-    </div>
-</td>
-</tr>
-
-                                  <tr><td style="width:150px;">encodedTitle*</td>
-<td>
-
-
-    <div id="d2e199_getPageV2_encodedTitle">
-        <div class="json-schema-view">
-            <div class="primitive">
-                <span class="type">
-                    String
-                </span>
-
-                    <div class="inner description marked">
-ページタイトル。
-サーバーの route が &#x60;/:project/:title&#x60; で &#x60;:title&#x60; に &#x60;/&#x60; を含められないため、
-クライアントは &#x60;urllib.parse.quote(title, safe&#x3D;&quot;&quot;)&#x60; で &#x60;/&#x60; も空白も非 ASCII も
-すべて percent-encode する。
-空白は &#x60;%20&#x60; でも &#x60;_&#x60; でも同じページに解決される。
-
-人間可読 URL を組み立てる &#x60;scrapbox.client.page_url()&#x60; はこれとは別のエンコードで、
-&#x60;%&#x60; &#x60;/&#x60; &#x60;?&#x60; &#x60;#&#x60; だけを percent-encode して空白を &#x60;_&#x60; に置換する。
-
-                    </div>
-            </div>
-                <div class="inner required">
-                    Required
-                </div>
-        </div>
-    </div>
-</td>
-</tr>
-
-                            </table>
-
-
-
-
-
-                          <h2>Responses</h2>
-                            <h3 id="examples-Pages-getPageV2-title-200"></h3>
-                            <p id="examples-Pages-getPageV2-description-200" class="marked"></p>
-                            <script>
-                              var responsePages200_description = `ページ`;
-                              var responsePages200_description_break = responsePages200_description.indexOf('\n');
-                              if (responsePages200_description_break == -1) {
-                                $("#examples-Pages-getPageV2-title-200").text("Status: 200 - " + responsePages200_description);
-                              } else {
-                                $("#examples-Pages-getPageV2-title-200").text("Status: 200 - " + responsePages200_description.substring(0, responsePages200_description_break));
-                                $("#examples-Pages-getPageV2-description-200").html(responsePages200_description.substring(responsePages200_description_break));
-                              }
-                            </script>
-
-
-                            <ul id="responses-detail-Pages-getPageV2-200" class="nav nav-tabs nav-tabs-examples" >
-                                <li class="active">
-                                  <a data-toggle="tab" href="#responses-Pages-getPageV2-200-schema">Schema</a>
-                                </li>
-
-
-
-
-                            </ul>
-
-
-                            <div class="tab-content" id="responses-Pages-getPageV2-200-wrapper" style='margin-bottom: 10px;'>
-                              <div class="tab-pane active" id="responses-Pages-getPageV2-200-schema">
-                                <div id="responses-Pages-getPageV2-schema-200" class="exampleStyle">
-                                  <script>
-                                    $(document).ready(function() {
-                                      var schemaWrapper = {
-  "description" : "ページ",
-  "content" : {
-    "application/json" : {
-      "schema" : {
-        "$ref" : "#/components/schemas/PageDetailV2"
-      }
-    }
-  }
-};
-                                      var schema = findNode('schema',schemaWrapper).schema;
-                                      if (!schema) {
-                                        schema = schemaWrapper.schema;
-                                      }
-                                      if (schema == null) {
-                                        return;
-                                      }
-                                      if (schema.$ref != null) {
-                                        schema = defsParser.$refs.get(schema.$ref);
-                                        if (schema.properties != null) {
-                                          Object.keys(schema.properties).forEach( (item) => {
-                                            if (schema.properties[item].$ref != null) {
-                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
-                                            }
-                                          });
-                                        }
-                                      } else if (schema.items != null && schema.items.$ref != null) {
-                                        schema.items = defsParser.$refs.get(schema.items.$ref);
-                                      } else {
-                                        schemaWrapper.definitions = Object.assign({}, defs);
-                                        $RefParser.dereference(schemaWrapper).catch(function(err) {
-                                          console.log(err);
-                                        });
-                                      }
-
-                                      var view = new JSONSchemaView(schema, 3);
-                                      $('#responses-Pages-getPageV2-200-schema-data').val(JSON.stringify(schema));
-                                      var result = $('#responses-Pages-getPageV2-schema-200');
-                                      result.empty();
-                                      result.append(view.render());
-                                    });
-                                  </script>
-                                </div>
-                                <input id='responses-Pages-getPageV2-200-schema-data' type='hidden' value=''></input>
-                              </div>
-                            </div>
-                            <h3 id="examples-Pages-getPageV2-title-401"></h3>
-                            <p id="examples-Pages-getPageV2-description-401" class="marked"></p>
-                            <script>
-                              var responsePages401_description = `認証が要るエンドポイントに無認証でアクセスした`;
-                              var responsePages401_description_break = responsePages401_description.indexOf('\n');
-                              if (responsePages401_description_break == -1) {
-                                $("#examples-Pages-getPageV2-title-401").text("Status: 401 - " + responsePages401_description);
-                              } else {
-                                $("#examples-Pages-getPageV2-title-401").text("Status: 401 - " + responsePages401_description.substring(0, responsePages401_description_break));
-                                $("#examples-Pages-getPageV2-description-401").html(responsePages401_description.substring(responsePages401_description_break));
-                              }
-                            </script>
-
-
-                            <ul id="responses-detail-Pages-getPageV2-401" class="nav nav-tabs nav-tabs-examples" >
-                                <li class="active">
-                                  <a data-toggle="tab" href="#responses-Pages-getPageV2-401-schema">Schema</a>
-                                </li>
-
-
-
-
-                            </ul>
-
-
-                            <div class="tab-content" id="responses-Pages-getPageV2-401-wrapper" style='margin-bottom: 10px;'>
-                              <div class="tab-pane active" id="responses-Pages-getPageV2-401-schema">
-                                <div id="responses-Pages-getPageV2-schema-401" class="exampleStyle">
-                                  <script>
-                                    $(document).ready(function() {
-                                      var schemaWrapper = {
-  "description" : "認証が要るエンドポイントに無認証でアクセスした",
-  "content" : {
-    "application/json" : {
-      "schema" : {
-        "$ref" : "#/components/schemas/ApiError"
-      },
-      "example" : {
-        "name" : "NotLoggedInError",
-        "message" : "You are not logged in yet.",
-        "details" : {
-          "project" : "help-jp",
-          "loginStrategies" : [ "google" ]
-        }
-      }
-    }
-  }
-};
-                                      var schema = findNode('schema',schemaWrapper).schema;
-                                      if (!schema) {
-                                        schema = schemaWrapper.schema;
-                                      }
-                                      if (schema == null) {
-                                        return;
-                                      }
-                                      if (schema.$ref != null) {
-                                        schema = defsParser.$refs.get(schema.$ref);
-                                        if (schema.properties != null) {
-                                          Object.keys(schema.properties).forEach( (item) => {
-                                            if (schema.properties[item].$ref != null) {
-                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
-                                            }
-                                          });
-                                        }
-                                      } else if (schema.items != null && schema.items.$ref != null) {
-                                        schema.items = defsParser.$refs.get(schema.items.$ref);
-                                      } else {
-                                        schemaWrapper.definitions = Object.assign({}, defs);
-                                        $RefParser.dereference(schemaWrapper).catch(function(err) {
-                                          console.log(err);
-                                        });
-                                      }
-
-                                      var view = new JSONSchemaView(schema, 3);
-                                      $('#responses-Pages-getPageV2-401-schema-data').val(JSON.stringify(schema));
-                                      var result = $('#responses-Pages-getPageV2-schema-401');
-                                      result.empty();
-                                      result.append(view.render());
-                                    });
-                                  </script>
-                                </div>
-                                <input id='responses-Pages-getPageV2-401-schema-data' type='hidden' value=''></input>
-                              </div>
-                            </div>
-                            <h3 id="examples-Pages-getPageV2-title-404"></h3>
-                            <p id="examples-Pages-getPageV2-description-404" class="marked"></p>
-                            <script>
-                              var responsePages404_description = `ページまたはプロジェクトが存在しない`;
-                              var responsePages404_description_break = responsePages404_description.indexOf('\n');
-                              if (responsePages404_description_break == -1) {
-                                $("#examples-Pages-getPageV2-title-404").text("Status: 404 - " + responsePages404_description);
-                              } else {
-                                $("#examples-Pages-getPageV2-title-404").text("Status: 404 - " + responsePages404_description.substring(0, responsePages404_description_break));
-                                $("#examples-Pages-getPageV2-description-404").html(responsePages404_description.substring(responsePages404_description_break));
-                              }
-                            </script>
-
-
-                            <ul id="responses-detail-Pages-getPageV2-404" class="nav nav-tabs nav-tabs-examples" >
-                                <li class="active">
-                                  <a data-toggle="tab" href="#responses-Pages-getPageV2-404-schema">Schema</a>
-                                </li>
-
-
-
-
-                            </ul>
-
-
-                            <div class="tab-content" id="responses-Pages-getPageV2-404-wrapper" style='margin-bottom: 10px;'>
-                              <div class="tab-pane active" id="responses-Pages-getPageV2-404-schema">
-                                <div id="responses-Pages-getPageV2-schema-404" class="exampleStyle">
-                                  <script>
-                                    $(document).ready(function() {
-                                      var schemaWrapper = {
-  "description" : "ページまたはプロジェクトが存在しない",
-  "content" : {
-    "application/json" : {
-      "schema" : {
-        "$ref" : "#/components/schemas/ApiError"
-      },
-      "example" : {
-        "name" : "NotFoundError",
-        "message" : "Page not found",
-        "details" : {
-          "linkTo" : "https://scrapbox.io/help-jp/"
-        }
-      }
-    }
-  }
-};
-                                      var schema = findNode('schema',schemaWrapper).schema;
-                                      if (!schema) {
-                                        schema = schemaWrapper.schema;
-                                      }
-                                      if (schema == null) {
-                                        return;
-                                      }
-                                      if (schema.$ref != null) {
-                                        schema = defsParser.$refs.get(schema.$ref);
-                                        if (schema.properties != null) {
-                                          Object.keys(schema.properties).forEach( (item) => {
-                                            if (schema.properties[item].$ref != null) {
-                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
-                                            }
-                                          });
-                                        }
-                                      } else if (schema.items != null && schema.items.$ref != null) {
-                                        schema.items = defsParser.$refs.get(schema.items.$ref);
-                                      } else {
-                                        schemaWrapper.definitions = Object.assign({}, defs);
-                                        $RefParser.dereference(schemaWrapper).catch(function(err) {
-                                          console.log(err);
-                                        });
-                                      }
-
-                                      var view = new JSONSchemaView(schema, 3);
-                                      $('#responses-Pages-getPageV2-404-schema-data').val(JSON.stringify(schema));
-                                      var result = $('#responses-Pages-getPageV2-schema-404');
-                                      result.empty();
-                                      result.append(view.render());
-                                    });
-                                  </script>
-                                </div>
-                                <input id='responses-Pages-getPageV2-404-schema-data' type='hidden' value=''></input>
                               </div>
                             </div>
                         </article>

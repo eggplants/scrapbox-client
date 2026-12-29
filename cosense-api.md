@@ -172,10 +172,9 @@ Service Account Access Key だけは、キーが属するプロジェクトを `
 | メソッド | パス | クライアントメソッド | CLI |
 | --- | --- | --- | --- |
 | GET | `/api/pages/:project` | `get_pages` | `pages`, `all-pages` |
-| GET | `/api/pages/:project/:title` | `get_page` | `page` |
 | GET | `/api/pages/:project/:title/text` | `get_page_text` | `text` |
 | GET | `/api/pages/:project/:title/icon` | `get_page_icon_url` | `icon` |
-| GET | `/api/pages/v2/:project/:title` | `get_page_v2` | `page-v2` |
+| GET | `/api/pages/v2/:project/:title` | `get_page`（別名 `get_page_v2`） | `page`（別名 `page-v2`） |
 | GET | `/api/pages/v2/:project/:title/links1hop` | `get_links_1hop`, `iter_links_1hop` | `links --hop 1` |
 | GET | `/api/pages/v2/:project/:title/links2hop` | `get_links_2hop`, `iter_links_2hop` | `links --hop 2` |
 | GET | `/api/pages/:project/search/query` | `search_pages` | `search` |
@@ -251,15 +250,14 @@ sbc pages: error: argument --limit: page size must be between 1 and 1000, got 10
 
 `descriptions` は冒頭数行の抜粋である。
 
-### `GET /api/pages/:projectName/:encodedTitle`（v1）
+### `GET /api/pages/v2/:projectName/:encodedTitle`
 
 単一ページの本文とメタデータ。
-v2 との違いは、関連ページ (`relatedPages`) を同梱する代わりに正規化 field (`linksLc` / `iconsLc` / `projectLinksLc`) を持たないことだけである。
 
 - パスパラメータ: `projectName`、`encodedTitle`
 - クエリ: なし
 
-レスポンス（v1 と v2 で共通の field）:
+レスポンス:
 
 | key | 型 | 説明 |
 | --- | --- | --- |
@@ -271,8 +269,11 @@ v2 との違いは、関連ページ (`relatedPages`) を同梱する代わり�
 | `commitId` | string | 最新コミット ID。実体の無いページでは key ごと落ちる |
 | `lines` | `Line[]` | 本文の行 |
 | `links` | string[] | 本文中のリンク記法 `[title]` のタイトル |
+| `linksLc` | string[] | `links` の正規化形 |
 | `icons` | string[] | `[name.icon]` 記法のタイトル |
+| `iconsLc` | string[] | `icons` の正規化形 |
 | `projectLinks` | string[] | 別プロジェクトへのリンク |
+| `projectLinksLc` | string[] | `projectLinks` の正規化形 |
 | `files` | string[] | 本文から参照されているファイル ID |
 | `helpfeels` | string[] | Helpfeel 記法（`?` と半角スペースで始まる行）から抽出された質問文 |
 | `pageRank` | number | 被リンクから計算される重要度 |
@@ -288,12 +289,6 @@ v2 との違いは、関連ページ (`relatedPages`) を同梱する代わり�
 | `infoboxDisableLinks` | string[] | Infobox でリンク化しない項目 |
 | `infoboxResult` | `InfoboxResult[]` | このページ本文から抽出された Infobox |
 
-v1 のみ:
-
-| key | 型 | 説明 |
-| --- | --- | --- |
-| `relatedPages` | `RelatedPages` | 1-hop と 2-hop の関連ページ |
-
 `Line` は `{ id, text, userId, created, updated }` である。
 行の著者は `User` オブジェクトではなく `userId` 文字列で返るので、名前を出すには `/api/projects/:project/users` と突き合わせる。
 
@@ -303,9 +298,8 @@ v1 のみ:
 `InfoboxResult` は `{ title?, infobox?, hallucination?, truncated? }` である。
 `hallucination`（抽出器が埋めた不確実な値）または `truncated`（抽出が途中で切れた）が立っている結果は信用できない。
 
-`RelatedPages` は `links1hop`, `links2hop`, `projectLinks1hop`, `charsCount`, `hasBackLinksOrIcons`, `hiddenHeadwordsLc`, `fatHeadwordsLc`, `search`, `searchBackend` を持つ。
-このうち `charsCount` は数値ではなく hop ごとの dict (`{"links1hop": 12294, "links2hop": 7618}`) で返る。
-`RelatedPages.chars_count` の型が `dict[str, int] | int | None` になっているのはこのためである。
+関連ページは同梱されない。
+要るなら `links1hop` / `links2hop` を別に叩く。
 
 **存在しないページの扱い**が二通りある。
 
@@ -314,7 +308,7 @@ v1 のみ:
 この仮の ID を編集の anchor に使っても通らないので、編集の起点には使えない。
 
 このとき `commitId` / `linesCount` / `charsCount` は **null ではなく key ごと落ちる**。
-`PageBase` でこの 3 つが optional なのはそのためである。
+`PageDetail` でこの 3 つが optional なのはそのためである。
 
 被リンクも無い完全な未作成ページは 404 になる。
 
@@ -322,22 +316,18 @@ v1 のみ:
 {"name":"NotFoundError","message":"Page not found","details":{"linkTo":"https://scrapbox.io/help-jp/"}}
 ```
 
-### `GET /api/pages/v2/:projectName/:encodedTitle`
+**バージョン番号の無い旧パスは使えない。**
+`GET /api/pages/:projectName/:encodedTitle` は、2026-12-29 の実測で、実在するページを含むどのタイトルにも 404 を返す。
 
-v1 と同じページ情報を、正規化 field 付きで返す。
+```json
+{"name":"NotFoundError","message":"Page not found."}
+```
 
-v2 のみ:
-
-| key | 型 | 説明 |
-| --- | --- | --- |
-| `linksLc` | string[] | `links` の正規化形 |
-| `iconsLc` | string[] | `icons` の正規化形 |
-| `projectLinksLc` | string[] | `projectLinks` の正規化形 |
-
-`relatedPages` は返らない。
-関連ページが要るなら `links1hop` / `links2hop` を別に叩く。
-
-編集 API のパスが `/api/pages/v2/...` 配下にあるので、編集の起点となる `id` と `lines[].id` を取るならこちらを使うほうが一貫する。
+上の未作成ページの 404 とは、`message` の末尾に句点があり `details` が無い点で見分けられる。
+2026-12-06 の時点では 200 を返していた。
+当時のレスポンスは、正規化形の 3 field を持たない代わりに、1-hop と 2-hop の関連ページを `relatedPages` として同梱していた。
+`get_page()` が v2 を読むのはこのためである。
+同じものを指すことになった `get_page_v2()` と CLI の `page-v2` は、別名として残してある。
 
 ### `GET /api/pages/:projectName/:encodedTitle/text`
 
@@ -345,7 +335,7 @@ v2 のみ:
 JSON ではなく `text/plain; charset=utf-8` である。
 
 1 行目はページタイトル、2 行目以降が本文になる。
-存在しないページは 404 で、body は JSON の `{"name":"NotFoundError","message":"Page not found."}` になる（末尾の句点が v1 / v2 の同名エラーと違う）。
+存在しないページは 404 で、body は JSON の `{"name":"NotFoundError","message":"Page not found."}` になる（末尾の句点が v2 の同名エラーと違う）。
 
 ### `GET /api/pages/:projectName/:encodedTitle/icon`
 
@@ -877,7 +867,7 @@ CLI (`scrapbox/cli.py`) はハンドラを `try` で包み、例外のメッセ�
 | 項目 | 内容 |
 | --- | --- |
 | `Links1hopResponse.synonyms` | 実測では常に空配列で、要素の形が確認できていない。`list[Any]` のままにしてある |
-| `PageBase.snapshot_count` | `help-jp` の実測レスポンスには `snapshotCount` が現れなかった。optional なので影響は無い |
+| `PageDetail.snapshot_count` | `help-jp` の実測レスポンスには `snapshotCount` が現れなかった。optional なので影響は無い |
 | 全文検索の `skip` | API 自体が持たないため、`limit`（100）を超えるヒットの続きは取れない |
 | 範囲外のページサイズ | API は `limit` / `perPage` の範囲外を黙って別の値に置き換える。このクライアントは `check_page_size()` で 1 以上 `MAX_PAGE_SIZE`（1000）以下に制限し、範囲外は `ValueError` にする |
 | `SubmittedPage` | submit のレスポンスの `page` は v2 ページ全体だが、モデル化しているのは `id` と `title` だけである。残りを写しても取得後のページと重複するうえ、新規作成時の形を全 field ぶん実測したわけではないので、必須 field を増やさない判断をした |
@@ -892,7 +882,6 @@ CLI (`scrapbox/cli.py`) はハンドラを `try` で包み、例外のメッセ�
 | --- | --- | --- |
 | origin | ユーザーが渡す URL から抽出。self-hosted も扱う | `https://scrapbox.io` 固定 |
 | 認証 | PAT と Service Account。cookie は使わない | PAT、Service Account、`connect.sid` cookie の 3 種 |
-| v1 ページ取得 | 未使用 | `get_page()` で使う |
 | `/text`, `/icon` | 未使用 | `get_page_text()`, `get_page_icon_url()` で使う |
 | 単一プロジェクト情報 | 未使用 | `get_project()` で使う |
 | Gyazo oEmbed | `api.gyazo.com` を直接叩く | `/api/oembed-proxy/gyazo` を経由する |
