@@ -1,7 +1,5 @@
 [tools]
-"aqua:azu/dockerfile-pin" = "1.7.0"
 java = "temurin-25"
-pinact = "5.0.2"
 python = "3.15.3"
 uv = "0.14.0"
 
